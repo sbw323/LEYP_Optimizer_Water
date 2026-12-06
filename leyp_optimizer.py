@@ -824,6 +824,20 @@ _CALLOUT_CANDIDATES = [
     ((sx * d, sy * round(d * 0.8)), "left" if sx > 0 else "right", "bottom" if sy > 0 else "top")
     for d in (14, 30, 50, 75, 105, 140)
     for sx, sy in ((1, 1), (-1, 1), (1, -1), (-1, -1))
+] + [
+    # Further out, and straight across or straight up/down, for crowded fronts
+    # where two marked strategies sit almost on top of each other.
+    ((sx * d, sy * round(d * 0.8)), "left" if sx >= 0 else "right", "bottom" if sy >= 0 else "top")
+    for d in (180, 230)
+    for sx, sy in ((1, 1), (-1, 1), (1, -1), (-1, -1))
+] + [
+    ((sx * d, 0), "left" if sx > 0 else "right", "center")
+    for d in (30, 75, 140, 230)
+    for sx in (1, -1)
+] + [
+    ((0, sy * d), "center", "bottom" if sy > 0 else "top")
+    for d in (40, 90, 160)
+    for sy in (1, -1)
 ]
 
 
