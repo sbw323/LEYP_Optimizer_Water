@@ -210,7 +210,7 @@ python leyp_optimizer.py --sensitivity-only   # discount-rate sweep only (0% / 3
 python leyp_runner.py --output-dir results \
     --budget 1000000 --trigger 1.5 \
     --seed 20260830 --replicates 5            # single strategy
-pytest                                        # 227 tests
+pytest                                        # 229 tests
 ```
 
 ### Key Output Files
@@ -385,7 +385,7 @@ That ratio is noise-dominated at very small budgets: the two policies' stochasti
 ## Testing
 
 ```bash
-pytest                    # 227 tests
+pytest                    # 229 tests
 pytest tests/test_leyp_core.py -v
 ```
 

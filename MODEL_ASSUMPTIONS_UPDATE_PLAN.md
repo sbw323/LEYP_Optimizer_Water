@@ -1,6 +1,6 @@
 # Model Assumptions (Water) — Update Plan
 
-Status: **for review**. Nothing has been changed yet.
+Status: **implemented 2026-12-06** with the recommended answers to D1–D4.
 
 **Inputs reviewed**
 

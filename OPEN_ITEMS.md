@@ -8,15 +8,15 @@ measurement behind it, so nothing here rests on assertion.
 |---|---|
 | Branch | `claude/leyp-optimizer-water-review-t8cr56` |
 | Pull request | [#2](https://github.com/sbw323/LEYP_Optimizer_Water/pull/2) |
-| Tests | 140 passing |
-| Items | 20 |
+| Tests | 229 passing |
+| Items | 21 |
 
 | Category | Count |
 |---|---:|
 | Latent defect | 1 |
 | Your decision | 7 |
 | Data quality | 4 |
-| Model behaviour | 4 |
+| Model behaviour | 5 |
 | Engineering | 4 |
 
 ---
@@ -358,6 +358,34 @@ break rate; the degeneracy is unchanged.
 **Done when** local break records broken down by pipe age (see DAT-1) are used to fit the
 ceiling and the scale separately, or the degeneracy is recorded as an accepted
 limitation of the national-average anchor.
+
+### MOD-5 — New HDPE becomes eligible for replacement at about half its average life
+
+**Caveat · medium** — *Found 2026-12-05 while checking Note 4a against the code.*
+
+A replacement installs HDPE at condition 6 with a fresh time-to-failure (100 ± 15 yr).
+Condition then decays on that time-to-failure (the condition clock of DEC-7), not on HDPE's
+150-year average life. A new pipe therefore reaches condition *c* after
+`TTF × ln(6/c) ÷ ln 6` years: 65 years at the knee's trigger of 1.87, and 79 at the
+minimum-total plan's 1.46. Within the 100-year horizon, pipes replaced early are replaced
+again.
+
+```
+committed run (2026-11-16)   repeat replacements         median gap
+minimum total cost           185 of 386 pipes (48%)      75 yr
+knee                         130 of 357 pipes (36%)      72 yr
+max marginal return           36 of 296 pipes (12%)      77 yr
+```
+
+That repeat spending is part of every plan's investment, and the more so the higher the
+plan sits on the optimisation curve. If real HDPE lasts its average life, late-century
+investment is overstated, most of all for the high-investment plans, so they look costlier
+than they would.
+
+**Done when** you decide whether a replacement's condition clock should follow its average
+life, for example by giving HDPE a time-to-failure near 150 years. That would move every
+result and need a full re-run. Otherwise, record it as an accepted consequence of DEC-7.
+It is documented in `docs/waterMODEL_ASSUMPTIONS.md` sections 4, 6 and 8.
 
 ---
 

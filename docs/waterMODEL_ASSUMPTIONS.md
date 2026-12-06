@@ -1,10 +1,19 @@
 # LEYP-Water — Model Assumptions
 
-Every parameter that affects a computed cost, as set in the code on 2026-11-11, after the
-owner set `HAZARD_LENGTH_SCALE` = 8,600 and CIP = $25 per inch-ft (`leyp_config.py`,
-`optimizer_config.yaml`). Values marked *derived* were computed by
-running the model, not read from config. All dollars are **constant 2026 dollars**: the
-model has no inflation, and its 3% is a real discount rate.
+Every parameter that affects a computed cost, and the rules that turn them into costs, as
+set in the code (`leyp_config.py`, `optimizer_config.yaml`, `leyp_core.py`,
+`water_replacement.py`, `leyp_runner.py`). Current values: `HAZARD_LENGTH_SCALE` = 8,600 and
+CIP = $25 per inch-ft, both set by the owner on 2026-11-11. **Re-verified against the code on
+2026-12-06**; every *derived* figure was recomputed then. Plan-specific figures come from the
+committed run of 2026-11-16 (`Optimization_Results_NSGA2/`).
+
+Values marked *derived* were computed by running the model, not read from config. All
+dollars are **constant 2026 dollars**: the model has no inflation, and its 3% is a real
+discount rate.
+
+**This file is the source of truth.** The vault note *Model_Assumptions_LEYP-Water* (join
+key `Model_Assumptions_Water`) is generated from it by `tools/make_vault_note.py`. If the two
+disagree, the vault copy is stale.
 
 ---
 
@@ -38,12 +47,14 @@ model has no inflation, and its 3% is a real discount rate.
 **Consequence for ranking.** Priority is risk reduction per dollar:
 `CoF × $5,000 ÷ remaining life ÷ ($25 × diameter)`. Length cancels, and because the
 emergency rate is flat while CIP cost rises with diameter, **priority is proportional to
-1 ÷ diameter**. Small mains are favoured: the pipes the committed knee plan replaces average
-$150/ft against the network's $153/ft. The CIP rate scales every priority equally, so it
-does not change the ranking.
+1 ÷ diameter**. Small mains are favoured: the pipes the committed knee plan (2026-11-16 run)
+replaces average $141/ft against the network's $153/ft. The CIP rate scales every priority
+equally, so it does not change the ranking.
 
-An emergency premium of 17–133× is far above the 2–5× typical of utility practice (it was
-3.5–28× at the earlier $120 per inch-ft), so planned renewal is strongly favoured.
+The emergency premium of 17–133× (33× for the dominant 6-inch main) strongly favours planned
+renewal. It was 3.5–28× at the earlier $120 per inch-ft. A premium of 2–5× is often quoted as
+typical of utility practice, but that figure comes from a code comment, not a cited source:
+*rule of thumb, verify against a source before citing*.
 
 ---
 
@@ -52,6 +63,7 @@ An emergency premium of 17–133× is far above the 2–5× typical of utility p
 | Parameter | Value | Notes |
 |---|---:|---|
 | `discount_rate` / `DISCOUNT_RATE` | **3% real** | Both objectives are present values at this rate |
+| Discounting convention | **End-of-year** | A cost in year *t* is multiplied by 1.03^−*t*. Year 50: **0.228** (*derived*), so a dollar then counts as about 23 cents today |
 | Inflation | **not modelled** | See the inflation section of the review discussion: combined consistently (6.09% nominal), it changes year-of-spend dollars but not PV or the chosen plan |
 | `SIMULATION_YEARS` | 100 | Planning horizon |
 | Annuity factor, 3% / 100 yr (*derived*) | 31.60 | PV ÷ 31.60 = level annual equivalent. Not PV ÷ 100 |
@@ -62,6 +74,16 @@ An emergency premium of 17–133× is far above the 2–5× typical of utility p
 | `simulation.n_replicates` | 8 | Each strategy's score is the mean of 8 stochastic runs |
 | `simulation.seed` | 20260830 | Same draws for every candidate (common random numbers) |
 | Search size | 32 population, 16 offspring, 30 generations, seed 895 | About 512 evaluations |
+
+### Budget rules
+
+From `water_replacement.ReplacementManager.run_year`, applied every year:
+
+| Rule | Effect |
+|---|---|
+| The budget is an **annual ceiling**, with **no carry-over** | Unspent budget is lost. Spend is also limited by how many pipes have reached the trigger, so a strategy can spend far less than its budget (the 2026-11-16 minimum-total plan spends $241k a year on average against a $1.60M ceiling) |
+| Eligible pipes are funded in ranked order. One that doesn't fit the remaining budget is **skipped, not a stop** | Cheaper pipes further down the ranking still use the remainder. Skipped pipes are counted as `Deferred` and are eligible again next year |
+| A pipe costing more than **a whole year's budget** is **unfundable** | Never planned-replaced at that budget. It stays in service until a segment fails. At the knee's $135k budget, about 18 pipes a year are unfundable (`Mean_Unfundable_Per_Year` 18.5) |
 
 ---
 
@@ -75,7 +97,7 @@ An emergency premium of 17–133× is far above the 2–5× typical of utility p
 | Calibration scenario | Louisa inventory as it stands, no CIP, no renewal, `CALIBRATION_WINDOW_YEARS` = **10** |
 | Derivation target (gave 4,300) | 0.287 breaks / mile / yr |
 | Achieved at 8,600 (8 replicates, *derived*) | **0.128 breaks / mile / yr** |
-| Anchor behind the target | National averages weighted by this material mix, 0.077 / mile / yr, scaled up for an ageing network — verify against the source before citing |
+| Anchor | National averages (Folkman 2018) weighted by this material mix: 0.077 / mile / yr across all ages. The achieved 0.128 is **about 1.7×** that, for a network 60% past design life — verify against the source before citing |
 
 Expected breaks per mile-year for a pipe = `hazard × 5,280 ÷ 8,600` = `0.614 × hazard`.
 
@@ -130,7 +152,9 @@ Prior breaks multiply these rates by up to 2.5× (section 5).
 
 Two clocks, by decision: **average life** drives initial condition and wear-out onset;
 **time-to-failure** (sampled lognormal per pipe) drives condition decay. The second runs
-about 25% faster. PCCP, Steel and CU are configured but absent from the Louisa inventory.
+about 25% faster. One consequence: a newly installed HDPE pipe becomes eligible for
+replacement again after roughly 55–95 years, well before its 150-year average life (section 6).
+PCCP, Steel and CU are configured but absent from the Louisa inventory.
 
 ---
 
@@ -169,6 +193,39 @@ hazard = (β/η)(age/η)^(β−1) × material multiplier × exp(−0.02 × diame
 | `BREAK_DAMAGE_CONDITION_FLOOR` | 1.05 | Break damage alone cannot reach the failure floor |
 | Condition floor | 1.0 | A pipe at the floor stays in service and is counted, not replaced |
 | `BACKLOG_CONDITION` | 2.0 | Reporting only: defines "inherited backlog" in the summary |
+| Order within a year | Planned work → deterioration → breaks | Planned work is decided on the condition at the end of the previous year, so no pipe is planned-replaced in the year it fails |
+
+### What a replacement installs
+
+Planned (`execute_replacement`) and emergency (`_emergency_replace`) replacement reset the pipe
+identically:
+
+| Attribute | After replacement |
+|---|---|
+| Material | HDPE (`DEFAULT_REPLACEMENT_MATERIAL`) |
+| Condition | 6.0 (new) |
+| Age | 0, so wear-out and the Weibull term restart |
+| Break history | Cleared on all four segments |
+| Time-to-failure | Drawn afresh for HDPE (100 ± 15 yr) |
+
+### When a new HDPE pipe becomes eligible again (*derived*)
+
+Condition decays exponentially on the sampled time-to-failure, so a new pipe reaches
+condition *c* after `TTF × ln(6/c) ÷ ln 6` years, sooner if breaks reduce its condition.
+
+| Trigger (condition ≤) | Used by (2026-11-16 run) | Years to become eligible, at TTF 85 / **100** / 115 yr |
+|---:|---|---:|
+| 1.13 | Max marginal return | 79 / **93** / 107 |
+| 1.46 | Minimum total cost | 67 / **79** / 91 |
+| 1.87 | Knee | 55 / **65** / 75 |
+| 2.0 | — | 52 / **61** / 71 |
+
+Within a 100-year horizon, pipes replaced early are therefore replaced a second time. In the
+committed run:
+
+- minimum-total plan: 185 of the 386 pipes it replaces (48%), a median 75 years apart;
+- knee: 130 of 357 (36%), a median 72 years apart;
+- max marginal return: 36 of 296 (12%), a median 77 years apart.
 
 ---
 
@@ -205,7 +262,17 @@ same to replace or repair as a CoF-1 pipe.
 - **The emergency rate is flat across diameters**, so the emergency premium runs from 17×
   (12 in) to 133× (1.5 in). That is what drives the 1 ÷ diameter priority.
 - **The discount rate and both emergency costs are placeholders**, not Louisa's figures
-  (`OPEN_ITEMS.md` DEC-2). Repairs are under 1% of risk cost at $5,000 a break (MOD-2).
+  (`OPEN_ITEMS.md` DEC-2). Repairs are about 1% of risk cost or less wherever emergency
+  replacements occur, at $5,000 a break: 0.7% in the max-marginal-return plan and 1.0% in the
+  knee plan (MOD-2). In the minimum-total plan risk is almost all repairs, but only $20,000
+  over 100 years.
+- **The "2–5× typical" emergency premium is unsourced.** Verify it before setting the model's
+  33× against it.
+- **New HDPE becomes eligible for replacement at roughly half its average life** (section 6),
+  because condition follows time-to-failure, not average life. Part of every plan's
+  investment is a second replacement of pipe the plan itself installed. This follows from
+  the two-clock decision, not a bug, but it overstates late-century investment if real HDPE
+  lasts its average life (`OPEN_ITEMS.md` MOD-5).
 - **No rehab or lining option exists**; every planned intervention is a full replacement
   (`docs/CIP_PROCESS_FLOW.md`).
 

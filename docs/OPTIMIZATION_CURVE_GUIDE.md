@@ -136,8 +136,9 @@ These model assumptions set the shape. Change any of them and the marked points 
 - **Failure is very expensive compared with planned work.** Emergency replacement costs
   $5,000/ft against $150/ft for a planned 6-inch replacement, a 33× premium (17–133× across
   diameters).
-  - Typical utility practice is 2–5×. This premium is the main reason the cost minimum lies
-    at high investment.
+  - A premium of 2–5× is often quoted as typical of utility practice (rule of thumb,
+    unsourced: verify against a source before citing). This premium is the main reason the
+    cost minimum lies at high investment.
   - With a smaller premium, the red star would move left.
   - Renewing the whole network once costs $17.6M by planned work against $574M by emergency
     replacement.
@@ -170,5 +171,7 @@ These model assumptions set the shape. Change any of them and the marked points 
 - **Some pipes are replaced twice.** About half the pipes the high plan replaces, and a third
   of those the knee replaces, are replaced a second time, typically 60–85 years after being
   installed new, although HDPE's expected life is 150 years. That repeat spending is part of each plan's investment, and the
-  more so the higher the plan sits on the curve. It deserves review before the high-investment
-  figures are quoted.
+  more so the higher the plan sits on the curve. This follows from the model's condition
+  clock: new HDPE becomes eligible again after about 65 years at the knee's trigger and 79 at
+  the minimum-total plan's (`docs/waterMODEL_ASSUMPTIONS.md` §6; `OPEN_ITEMS.md` MOD-5). It
+  deserves review before the high-investment figures are quoted.
